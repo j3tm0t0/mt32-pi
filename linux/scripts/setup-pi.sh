@@ -240,6 +240,10 @@ BLOCK="$BLOCK
 sed -i '/^# BEGIN mt32-pi$/,/^# END mt32-pi$/d' "$CONFIG_TXT"
 printf '\n%s\n' "$BLOCK" >> "$CONFIG_TXT"
 
+# dtparam=i2c_arm=on only enables the bus; /dev/i2c-1 needs the i2c-dev module
+# (raspi-config would add it, the device tree parameter alone does not)
+echo i2c-dev > /etc/modules-load.d/mt32-pi.conf
+
 log "Removing the serial console from $CMDLINE_TXT"
 if [ -f "$CMDLINE_TXT" ]; then
 	cp -n "$CMDLINE_TXT" "$CMDLINE_TXT.mt32pi-orig" || true
@@ -255,6 +259,9 @@ if command -v systemctl >/dev/null && [ -d /run/systemd/system ]; then
 	for TTY in serial0 ttyAMA0 ttyS0; do
 		systemctl disable --now "serial-getty@$TTY.service" 2>/dev/null || true
 	done
+	# libfluidsynth-dev pulls in the fluidsynth package (Debian 13), whose user
+	# service starts a second synth for every login session
+	systemctl --global disable fluidsynth.service 2>/dev/null || true
 fi
 
 #
